@@ -1,0 +1,4 @@
+web/vendor/** linguist-vendored
+*.xlsx binary
+*.pdf binary
+*.mp4 binary

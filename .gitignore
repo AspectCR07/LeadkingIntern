@@ -1,0 +1,16 @@
+# Build results. The installer belongs in a GitHub release, not in the code.
+/build/
+/dist/
+__pycache__/
+
+# Real shipment papers used for extra checks. They hold customers' details, so they stay on this PC.
+/tests/private/
+
+# The app's own data
+*.db
+*.db-shm
+*.db-wal
+server.log
+
+.vscode/
+.idea/
