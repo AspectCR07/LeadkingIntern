@@ -67,6 +67,8 @@ A free key gives about 20 answers a day from each of Google's three stronger mod
 - **Deadlines:** open the shipment and choose **Set dates**. The home screen shows what is due.
 - **Papers:** on the shipment, mark each paper as received or add the file. **Ask for them** writes to the customer about the rest. An administrator can change the usual list of papers under **Administration**.
 - **Tell the customer:** choose it on the shipment, pick what to say, and open it in Outlook. The app remembers the email address in the **Address book**.
+- **Track a shipment:** open **Track and plan**, or the shipment itself, and click the container, air waybill, ship or flight. Its page opens in the browser and the number is already copied, so press Ctrl+V if the page asks for it. If the page does not work, choose **Other site** on the shipment. Then choose **New dates** and enter what you found.
+- **Find a ship or flight:** open **Track and plan, Find a ship or flight**, and enter the start and the destination. If the list is empty, open one of the free pages below it, then choose **Add sailings** or **Add flights** and enter what you found. Schedules that shipping lines send in Excel can be pasted in. Choose **Use it** to put one on a shipment. A schedule does not promise space, so confirm it when you book.
 - **My work:** shows shipments where **Handled by** is your name.
 - **Bills and payments:** enter the bill on the shipment, then **Record payment** when money arrives. If the customer kept back TDS, enter it too. **Accounts** shows who owes what and makes the monthly Excel report. Everyone who can sign in can see it.
 - **Quotation accepted:** open the quotation and choose **Make a shipment**.
@@ -83,6 +85,7 @@ A free key gives about 20 answers a day from each of Google's three stronger mod
 | "The main PC was not found" | As above, then type the address by hand. If the address opens on the main PC but not on others, the network is probably set to Public, or an antivirus firewall is blocking port 8420 |
 | The HS code finder says its results come from a word search only | The reason is written beside it: no key, no internet on the main PC, or today's free questions are used up |
 | Outlook does not open | Install the app on that PC, or run the installer again. Until then choose **Copy the text** and paste it into a new message |
+| A tracking page does not open or cannot find the number | Check that this PC has internet, then choose **Other site** on the shipment. Shipping lines sometimes change their pages |
 | Something was entered wrongly in bulk | **Administration, Backups, Restore**. The present state is saved first, so you can go back |
 | The main PC has to be replaced | Install the app as the main PC on the new one. On the first screen choose **This PC replaces an old main PC** and enter the USB drive with the second backup |
 

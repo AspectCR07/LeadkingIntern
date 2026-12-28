@@ -19,7 +19,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Leadking Suite")]
 [assembly: AssemblyProduct("Leadking Suite")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Mitthilesh")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 static class Program {
     const int Port = 8420, FindPort = 8421;

@@ -4,11 +4,12 @@ import { recordList, quotePage } from './quotes.js';
 import { reportPage } from './report.js';
 import { accountsPage } from './accounts.js';
 import { dueState } from './logic.js';
+import { journeysPage } from './journeys.js';
 import { hsPage } from './hscodes.js';
 import { adminPage, bookPage, passwordForm } from './admin.js';
 
 const ROUTES = [
-  [/^$/, home], [/^mine$/, minePage], [/^accounts(?:\/(\w+))?$/, accountsPage], [/^jobs(?:\/(\w+))?(?:\?(.*))?$/, jobList], [/^job\/(\d+)$/, jobPage], [/^job\/(\d+)\/edit$/, id => jobForm(id)], [/^new\/(\w+)$/, t => jobForm(null, t)],
+  [/^$/, home], [/^mine$/, minePage], [/^track(?:\/(\w+))?$/, journeysPage], [/^accounts(?:\/(\w+))?$/, accountsPage], [/^jobs(?:\/(\w+))?(?:\?(.*))?$/, jobList], [/^job\/(\d+)$/, jobPage], [/^job\/(\d+)\/edit$/, id => jobForm(id)], [/^new\/(\w+)$/, t => jobForm(null, t)],
   [/^quotes$/, () => recordList('quote')], [/^quote\/(\w+)(?:\?(.*))?$/, quotePage], [/^plans$/, () => recordList('plan')],
   [/^plan\/(\w+)(?:\?(.*))?$/, async (...a) => (await import('./planner.js')).plannerPage(...a)], [/^reports$/, () => recordList('report')], [/^report\/(\w+)(?:\?(.*))?$/, reportPage],
   [/^hs$/, hsPage], [/^book$/, bookPage], [/^admin(?:\/(\w+))?$/, adminPage],
@@ -22,7 +23,7 @@ function navLink(hash, label, ic, dept) {
 function frame() {
   side = h('nav.side', { 'aria-label': 'Main' },
     h('div.brand', h('img.full', { src: 'logo.png', alt: 'Leadking Air Services' }), h('img.mini', { src: 'icon.svg', alt: 'Leadking' })),
-    navLink('', 'Home', 'home'), navLink('mine', 'My work', 'person'), h('div.gap'), ...Object.entries(DEPTS).map(([k, t]) => navLink('jobs/' + k, t, null, k)), h('div.gap'),
+    navLink('', 'Home', 'home'), navLink('mine', 'My work', 'person'), navLink('track', 'Track and plan', 'pin'), h('div.gap'), ...Object.entries(DEPTS).map(([k, t]) => navLink('jobs/' + k, t, null, k)), h('div.gap'),
     navLink('quotes', 'Quotations', 'quote'), navLink('plans', 'Container loading', 'cube'), navLink('reports', 'Stuffing reports', 'report'), navLink('accounts', 'Accounts', 'money'), navLink('hs', 'HS codes', 'tag'), navLink('book', 'Address book', 'book'),
     app.user.role === 'Admin' && navLink('admin', 'Administration', 'gear'), h('div.gap'),
     h('button.link', { type: 'button', title: 'Light or dark', onclick: () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); } }, icon('moon'), h('span.t', 'Light or dark')),

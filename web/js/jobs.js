@@ -2,6 +2,7 @@ import { h, $, btn, icon, api, app, toast, fail, dialog, confirmBox, menu, DEPTS
 import { hsDialog } from './hscodes.js';
 import { dueState } from './logic.js';
 import { handler, deadlineCard, paperCard, billPart, billFields, billStart, deadlineFields, person } from './care.js';
+import { trackCard } from './journeys.js';
 import { mailStatus, mailPapers } from './mail.js';
 
 const q = s => Object.fromEntries(new URLSearchParams(s || ''));
@@ -109,7 +110,7 @@ export async function jobPage(id) {
         card('Goods', null, h('div.in', h('p.pre', j.cargo_desc || 'No description entered.')), j.cargo_items.length ? h('details', { style: 'padding:0 16px 12px' }, h('summary', { style: 'cursor:pointer' }, `${j.cargo_items.length} item lines`), h('div.scroll', h('table', h('thead', h('tr', ['Description', 'HS code', 'Quantity', 'Rate', 'Amount'].map((t, i) => h('th', { class: i > 1 ? 'num' : '' }, t)))), h('tbody', j.cargo_items.map(c => h('tr', h('td', c.description), h('td', c.hs_code), h('td.num', `${c.qty} ${c.unit}`), h('td.num', c.rate || ''), h('td.num', c.rate ? money(c.qty * c.rate) : ''))))))) : null),
         card('Billing', null, j.billing_charges.length ? h('div.in.stack', h('div.scroll', h('table', h('thead', h('tr', h('th', 'Charge'), h('th.num', 'GST'), h('th.num', 'Amount'), h('th.num', 'With GST'))), h('tbody', j.billing_charges.map(c => h('tr', h('td', c.description), h('td.num', c.gst + '%'), h('td.num', money(c.amount)), h('td.num', money(c.amount * (1 + c.gst / 100)))))))), totalsTable(j.billing_charges)) : h('div.in.muted', 'No charges entered.'), billPart(j, put, totals(j.billing_charges)))),
       h('div.stack', { style: 'gap:18px' },
-        deadlineCard(j, put), paperCard(j, put, addFile, () => mailPapers(j)),
+        deadlineCard(j, put), trackCard(j), paperCard(j, put, addFile, () => mailPapers(j)),
         h('section.card.files', { ondragover: e => { e.preventDefault(); e.currentTarget.style.borderColor = 'var(--primary)'; }, ondragleave: e => { e.currentTarget.style.borderColor = ''; }, ondrop: async e => { e.preventDefault(); e.currentTarget.style.borderColor = ''; for (const f of e.dataTransfer.files) await addFile(f).catch(fail); } },
           h('header', h('h2', 'Files'), btn('Add', async () => addFile(await pickFile('')), { icon: 'up', class: 'tiny' })),
           j.files.length ? j.files.map(f => h('div.item', icon('file'), h('div.grow', h('a', { href: '/api/files/' + f.id, target: /\.(pdf|png|jpe?g)$/i.test(f.name) ? '_blank' : null }, f.name), h('div.small.muted', `${FILE_KINDS[f.kind] || 'File'}, ${size(f.size)}, ${f.by}, ${ago(f.at)}`), f.job_rev && f.job_rev < j.rev ? h('div.row', h('span.tag.yellow', 'Older than the shipment'), btn('Remake', () => make([f.kind]), { class: 'tiny' })) : null),
@@ -157,7 +158,7 @@ export async function jobForm(id, type) {
   let job = JSON.parse(JSON.stringify(base)), files = [], saved = false, touched = false, quote; type = base.type;
   const air = type.startsWith('air'), imp = type.endsWith('import'), key = id ? 'job' + id : 'new' + type, body = h('div.stack', { style: 'gap:18px' });
   const copyOf = !id && sessionStorage.getItem('copyjob');
-  if (copyOf) { sessionStorage.removeItem('copyjob'); const c = JSON.parse(copyOf); for (const k of ['shipper', 'consignee', 'notify', 'also_notify', 'cha', 'forwarding_agent', 'buyer_if_other', 'port_of_loading', 'port_of_discharge', 'final_destination', 'country_of_origin', 'country_of_dest', 'carrier', 'payment_mode', 'hs_code', 'cargo_desc', 'marks_nos', 'type_of_packing', 'ad_code', 'iec_no', 'bank_ac_drawback', 'bl_template', 'billing_charges', 'terms_delivery_payment']) if (c[k] !== undefined) job[k] = c[k]; quote = c.quote; touched = true; }
+  if (copyOf) { sessionStorage.removeItem('copyjob'); const c = JSON.parse(copyOf); for (const k of ['shipper', 'consignee', 'notify', 'also_notify', 'cha', 'forwarding_agent', 'buyer_if_other', 'port_of_loading', 'port_of_discharge', 'final_destination', 'country_of_origin', 'country_of_dest', 'carrier', 'payment_mode', 'hs_code', 'cargo_desc', 'marks_nos', 'type_of_packing', 'ad_code', 'iec_no', 'bank_ac_drawback', 'bl_template', 'billing_charges', 'terms_delivery_payment']) if (c[k] !== undefined) job[k] = c[k]; Object.assign(job, c.trip); quote = c.quote; touched = true; }
   const parties = (await api('parties')).parties;
   const changes = () => Object.fromEntries(Object.keys(job).filter(k => !['steps', 'files', 'logs', 'records', 'rev', 'id', 'status', 'type', 'archived', 'created_at', 'updated_at', 'updated_by', 'papers', 'payments', 'assigned', 'bill_date', 'bill_to', 'closing_bill_no', 'closing_bill_amount', 'closing_sgst', 'closing_cgst'].includes(k) && !same(job[k], base[k])).map(k => [k, job[k]]));
   const keep = debounce(() => { if (!saved && touched) draft.save(key, { info: id ? changes() : job, files, rev: base.rev }); }, 400);

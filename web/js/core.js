@@ -5,7 +5,7 @@ const PATHS = {
   book: 'M5 4h13v16H6a1 1 0 01-1-1zM9 9h5M9 13h5', gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-2-4-2 1-2-1-1-2h-4L9 7 7 8 5 7l-2 4 2 1v0l-2 1 2 4 2-1 2 1 1 2h4l1-2 2-1 2 1 2-4z',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', file: 'M6 3h8l4 4v14H6zM14 3v5h4', up: 'M12 16V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v12M7 11l5 5 5-5M4 20h16',
   copy: 'M9 9h11v12H9zM5 15H4V3h12v1', more: 'M5 12h.01M12 12h.01M19 12h.01', moon: 'M20 14A8 8 0 1110 4a7 7 0 0010 10z', out: 'M14 4h5v16h-5M4 12h11M11 8l4 4-4 4', flag: 'M5 21V4h13l-3 4 3 4H5',
-  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', print: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z', back: 'M15 5l-7 7 7 7', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', person: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-5 4-7 8-7s8 2 8 7', money: 'M6 4h12M6 9h12M6 4h5a5 5 0 010 10H6l8 7', tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01', key: 'M15 4a5 5 0 11-4 8L4 19v2h3l1-2h2v-2h2l1-2', play: 'M7 4l13 8-13 8z',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', print: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z', back: 'M15 5l-7 7 7 7', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', pin: 'M12 21s-7-6.500-7-12a7 7 0 0114 0c0 5.500-7 12-7 12zM12 6.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5z', person: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-5 4-7 8-7s8 2 8 7', money: 'M6 4h12M6 9h12M6 4h5a5 5 0 010 10H6l8 7', tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01', key: 'M15 4a5 5 0 11-4 8L4 19v2h3l1-2h2v-2h2l1-2', play: 'M7 4l13 8-13 8z',
 };
 export function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');

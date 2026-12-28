@@ -45,6 +45,16 @@ Give a shipment its cut-offs, or the last free day of an import container, and t
 
 Choose what to tell the customer, such as "Sailed" or "Arrived". The app writes the message with the vessel, containers and dates, and opens it in Outlook with the files attached. It can also ask for missing papers, send a quotation or remind about a bill. Nothing is ever sent by itself: a person reads it and presses Send.
 
+### Track it, plan the next one
+
+<p align="center"><img src="docs/media/track.png" alt="Open shipments with links to track their containers, air waybills, ships and flights" width="86%"></p>
+
+**Track and plan** lists every open shipment with its containers, air waybill, ship or flight. One click copies the number and opens the shipping line's, airline's or live map page. Enter the new dates once, and every PC has them.
+
+<p align="center"><img src="docs/media/plan.png" alt="Sailings from Chennai to Antwerp with their dates and cut-offs" width="86%"></p>
+
+To plan, enter where the cargo starts and where it goes. The app shows the sailings or flights on the office's shared list, the ones used on that route before and how long they took, and free pages to look up more. Schedules can be pasted in from Excel, and a sailing becomes a shipment with its dates filled in. Everything here is free: there is no paid service and no limit in the app.
+
 ### Who owes what
 
 <p align="center"><img src="docs/media/accounts.png" alt="Unpaid bills grouped by customer, with their age" width="86%"></p>
@@ -67,7 +77,7 @@ The other PCs find the main PC by themselves. A step ticked on one screen appear
 
 Describe a product and the app suggests Indian 8-digit codes, best first, with the reason for each and the questions that could change the answer. Google Gemini does the reasoning, but it may only choose from the 13,000 lines of the tariff list inside the app, so it cannot invent a code. Codes the office used before for similar goods are shown first. A code on a shipment that is not in the list is pointed out.
 
-This is one of two things that use the internet (the other is today's dollar rate), and it needs a [Gemini key](INSTALL.md#6-turn-on-the-online-hs-code-finder). Without either, a word search of the tariff still works. The customs broker confirms the code before filing.
+This is one of the few things that use the internet (the others are today's dollar rate and the tracking and schedule pages), and it needs a [Gemini key](INSTALL.md#6-turn-on-the-online-hs-code-finder). Without either, a word search of the tariff still works. The customs broker confirms the code before filing.
 
 ## Screens
 
@@ -119,6 +129,7 @@ Open http://localhost:8430 and create the first account. Try it with the invente
 build\venv\Scripts\python -m unittest discover tests
 node tests\packing.test.mjs
 node tests\logic.test.mjs
+node tests\track.test.mjs
 ```
 
 ### Build the installer
@@ -134,8 +145,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 | Folder | What it holds |
 | --- | --- |
-| `server/` | `lk/server.py` API, live updates and discovery. `lk/db.py` storage. `lk/parsers.py` reads PDFs and Excel files. `lk/hscodes.py` finds HS codes in the list in `data/`, which `data/make_hs_list.py` rebuilds from the GST portal's HSN list and the UN's HS 2022 headings. `lk/documents.py` fills the formats in `templates/`. `lk/accounts.py` adds up bills and payments. `lk/mail.py` hands messages to Outlook. `lk/backup.py` and `lk/legacy.py` handle backups and the old dashboard's data |
-| `web/` | The screens, as plain JavaScript modules. `logic.js` holds the deadlines and message wording. `packing.js` plans the loading and `scene.js` draws it in 3D |
+| `server/` | `lk/server.py` API, live updates and discovery. `lk/db.py` storage. `lk/parsers.py` reads PDFs and Excel files. `lk/hscodes.py` finds HS codes in the list in `data/`, which `data/make_hs_list.py` rebuilds from the GST portal's HSN list and the UN's HS 2022 headings. `lk/documents.py` fills the formats in `templates/`. `lk/accounts.py` adds up bills and payments. `lk/trips.py` keeps the list of sailings and flights. `lk/mail.py` hands messages to Outlook. `lk/backup.py` and `lk/legacy.py` handle backups and the old dashboard's data |
+| `web/` | The screens, as plain JavaScript modules. `logic.js` holds the deadlines and message wording. `track.js` holds the addresses of the tracking and schedule pages. `packing.js` plans the loading and `scene.js` draws it in 3D |
 | `launcher/` | The desktop program that finds the main PC, opens the app window and fills in Outlook messages |
 | `installer/` | Inno Setup script and icon |
 | `samples/` | An invented checklist and packing list, and the script that makes them |

@@ -1,6 +1,6 @@
 ; One installer for every PC. It asks which kind of PC this is.
 ; Silent: LeadkingSuiteSetup.exe /VERYSILENT /ROLE=server   (or /ROLE=workstation)
-#define Ver "1.1.0"
+#define Ver "1.2.0"
 [Setup]
 AppId={{7C1E2B52-5B1B-4E0C-9A41-1D3C6C0F8420}
 AppName=Leadking Suite

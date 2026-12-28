@@ -12,10 +12,10 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import ClientSession, ClientTimeout, web
 
-from . import accounts, backup, documents, hscodes, legacy, mail, parsers, workflows as wf
+from . import accounts, backup, documents, hscodes, legacy, mail, parsers, trips, workflows as wf
 from .db import DB, DEFAULT_SETTINGS, Conflict, Invalid, Missing, number
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 PORT, DISCOVERY_PORT = 8420, 8421
 ROOT = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB = next(p for p in (os.path.join(ROOT, "web"), os.path.join(ROOT, "..", "web")) if os.path.isdir(p))
@@ -303,6 +303,27 @@ async def job_part(req):
     }[req.match_info["what"]])
     changed(req, jid)
     return reply(j)
+
+
+# ---- tracking, sailings and flights --------------------------------------------------------------------------------
+
+@routes.get("/api/moving")
+async def moving(req):
+    return reply({"jobs": await work(trips.moving, req.app["db"])})
+
+
+@routes.get("/api/trips")
+async def trips_find(req):
+    q = req.query
+    return reply(await work(trips.find, req.app["db"], q.get("mode", "sea"), q.get("from", ""), q.get("to", ""), q.get("since", "")))
+
+
+@routes.post("/api/trips")
+async def trips_add(req):
+    b = await body(req)
+    r = await work(trips.add, req.app["db"], b.get("mode"), b.get("rows"), req["user"]["name"])
+    changed(req, None, "trip")
+    return reply(r)
 
 
 # ---- accounts ------------------------------------------------------------------------------------------------------
