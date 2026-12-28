@@ -40,7 +40,7 @@ SCHEMA_VERSION = 2
 # What each later version adds to a database made by the one before
 UPGRADES = {2: "ALTER TABLE parties ADD COLUMN email TEXT NOT NULL DEFAULT '';"}
 
-TEXT_FIELDS = """file_ref_no sb_no_date invoice_no_date buyer_order_no_date booking_ref mbl_no mawb_no_date hawb_no_date
+TEXT_FIELDS = """file_ref_no hbl_no sb_no_date invoice_no_date buyer_order_no_date booking_ref mbl_no mawb_no_date hawb_no_date
 pre_carriage place_of_receipt vessel_voyage carrier port_of_loading port_of_discharge final_destination country_of_origin
 country_of_dest hs_code payment_mode eta etd shipper consignee notify also_notify cha forwarding_agent buyer_if_other
 cargo_desc marks_nos dimensions total_pkgs gross_weight net_weight chargeable_weight cbm type_of_packing exchange_rate
@@ -52,7 +52,7 @@ ROW_FIELDS = {
     "billing_charges": (("description",), ("usd", "amount", "gst")),
     "deadlines": (("name", "due", "done"), ()),
 }
-SEARCH_FIELDS = """file_ref_no sb_no_date invoice_no_date booking_ref mbl_no mawb_no_date hawb_no_date vessel_voyage carrier
+SEARCH_FIELDS = """file_ref_no hbl_no sb_no_date invoice_no_date booking_ref mbl_no mawb_no_date hawb_no_date vessel_voyage carrier
 port_of_discharge final_destination shipper consignee""".split()
 
 DEFAULT_SETTINGS = {

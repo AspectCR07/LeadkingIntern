@@ -173,6 +173,12 @@ class Notice(unittest.TestCase):
                     self.assertIn(want, t)
                 self.assertIn("EXAMPLE_METALS" if kind.endswith("export") else "SAMPLE_WHEELS", name)
 
+    def test_bill_numbers_come_first(self):
+        for kind, kw, want in (("sea_import", {"mbl_no": "M1", "hbl_no": "H1"}, "MBL NO\n: M1\nHBL NO\n: H1\nCONSIGNEE"),
+                               ("air_export", {"mawb_no_date": "M2", "hawb_no_date": "H2"}, "MAWB NO\n: M2\nHAWB NO\n: H2\nCONSIGNEE")):
+            lines = [x for x in self.make(type=kind, **kw)[1].split("\n") if x != "CHENNAI"]
+            self.assertIn(want, "\n".join(lines))
+
     def test_split_tax_and_heading(self):
         _, t, sums = self.make({"tax": "split", "heading": "Freight invoice"})
         self.assertEqual((sums["GST ON OCEAN FREIGHT   2.5% CGST"], sums["GST ON OTHER CHARGES   9% SGST"], sums["TOTAL AMOUNT"]), (9015.45, 315, 382779))

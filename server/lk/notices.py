@@ -130,7 +130,7 @@ def notice(job, settings, opts):
         to[5:] = [", ".join(x.rstrip(",") for x in to[5:])]
     for i, line in enumerate(to):
         put("A%d" % (9 + i), line, "E")
-    refs = ([("MAWB NO", job["mawb_no_date"]), ("HAWB NO", job["hawb_no_date"])] if air else [("MBL NO", job["mbl_no"])]) + \
+    refs = ([("MAWB NO", job["mawb_no_date"]), ("HAWB NO", job["hawb_no_date"])] if air else [("MBL NO", job["mbl_no"]), ("HBL NO", job["hbl_no"])]) + \
         [("CONSIGNEE", first(job["consignee"])), ("JOB NO", job["job_no"])] + ([("INVOICE NO", job["closing_bill_no"])] if job["closing_bill_no"] else [])
     for i, (k, v) in enumerate(refs, 10):
         put("F%d" % i, k, "G")

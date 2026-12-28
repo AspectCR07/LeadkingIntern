@@ -14,7 +14,7 @@ from aiohttp import ClientSession, ClientTimeout, web
 from . import accounts, backup, documents, hscodes, legacy, mail, parsers, trips, workflows as wf
 from .db import DB, DEFAULT_SETTINGS, Conflict, Invalid, Missing, number
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 PORT, DISCOVERY_PORT = 8420, 8421
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = next(p for p in (os.path.join(ROOT, "web"), os.path.join(ROOT, "..", "web")) if os.path.isdir(p))
