@@ -16,7 +16,7 @@ Leadking Suite runs the daily work of a freight forwarding office: bookings, dea
 
 It was built for a family-owned freight company during an internship there. It replaces four separate tools (a workflow dashboard, a quotation program, a document generator and a loading visualiser) with one app and one installer.
 
-<p align="center"><b>The installer is not available for download at the moment.</b> Kaspersky reported versions 1.1.0 and 1.2.0 as a trojan. The cause is being checked, and a changed version is being tested.</p>
+<p align="center"><b><a href="https://github.com/AspectCR07/LeadkingIntern/releases/latest/download/LeadkingSuiteSetup.exe">Download the installer for Windows</a></b> (29 MB). Then follow the <a href="INSTALL.md">setup guide</a>. The installer has no paid certificate, and Kaspersky blocked versions 1.1.0 and 1.2.0 because of how they behaved. Version 1.2.1 was changed for this, but Kaspersky has not confirmed it, so try it on one PC first.</p>
 
 ## Watch it work
 
@@ -100,7 +100,7 @@ This is one of the few things that use the internet (the others are today's doll
 
 | Step | Where | What to do |
 | :---: | --- | --- |
-| **1** | The most reliable PC | Run `LeadkingSuiteSetup.exe` and choose **The main PC** |
+| **1** | The most reliable PC | [Download](https://github.com/AspectCR07/LeadkingIntern/releases/latest/download/LeadkingSuiteSetup.exe) and run `LeadkingSuiteSetup.exe`, then choose **The main PC** |
 | **2** | Every other PC | Run the same file and choose **Another office PC** |
 | **3** | The main PC | Plug in a USB drive and turn on the second backup |
 
