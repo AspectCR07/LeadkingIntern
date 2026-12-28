@@ -21,9 +21,9 @@ It was built for a family-owned freight company during an internship there. It r
 ## Watch it work
 
 <p align="center">
-  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="A walk through the app: the home map, filling a shipment from a PDF, making documents, a message for Outlook, two PCs in sync, 3D loading, a quotation and the accounts" width="100%"></a>
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="A walk through the app: the home map, filling a shipment from a PDF, making documents, a message for Outlook, two PCs in sync, tracking and planning, 3D loading, a quotation and the accounts" width="100%"></a>
 </p>
-<p align="center"><b><a href="docs/media/demo.mp4">Play the full HD video</a></b> (63 seconds, no sound). All companies and shipments in it are invented.</p>
+<p align="center"><b><a href="docs/media/demo.mp4">Play the full HD video</a></b> (76 seconds, no sound). All companies and shipments in it are invented.</p>
 
 ## What is inside
 
