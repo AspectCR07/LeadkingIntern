@@ -19,7 +19,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Leadking Suite")]
 [assembly: AssemblyProduct("Leadking Suite")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Mitthilesh")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
 
 static class Program {
     const int Port = 8420, FindPort = 8421;
@@ -28,7 +28,6 @@ static class Program {
 
     [STAThread]
     static int Main(string[] args) {
-        if (args.Length > 0 && args[0] == "--serve") { StartServer(); return 0; }
         if (args.Length > 0 && args[0] == "--find") { string a = Find(null); if (a != null) File.WriteAllText(args[1], a); return a == null ? 1 : 0; }
         Application.EnableVisualStyles();
         if (args.Length > 0 && args[0].StartsWith("leadking:", StringComparison.OrdinalIgnoreCase)) return Letter.Open(args[0]);
@@ -36,18 +35,18 @@ static class Program {
         return 0;
     }
 
-    // Only when installed for one user: otherwise Windows itself keeps the server running.
+    // Only when installed for one user, and only when that person opens the app: otherwise Windows itself keeps the server running.
     public static bool StartServer() {
-        string mark = Path.Combine(Home, "server-data.txt"), exe = Path.Combine(Home, "server", "LeadkingServer.exe");
+        string mark = Path.Combine(Home, "server-data.txt"), exe = Path.Combine(Home, "LeadkingProgram", "python", "pythonw.exe"), main = Path.Combine(Home, "LeadkingProgram", "app", "server", "main.py");
         if (!File.Exists(mark) || !File.Exists(exe)) return false;
         if (Answers("127.0.0.1:" + Port, 800)) return true;
-        ProcessStartInfo p = new ProcessStartInfo(exe, "run --data \"" + File.ReadAllText(mark).Trim() + "\"");
+        ProcessStartInfo p = new ProcessStartInfo(exe, "\"" + main + "\" run --data \"" + File.ReadAllText(mark).Trim() + "\"");
         p.UseShellExecute = false; p.CreateNoWindow = true;
         Process.Start(p);
         return true;
     }
 
-    public static bool IsMain { get { return File.Exists(Path.Combine(Home, "server", "LeadkingServer.exe")); } }
+    public static bool IsMain { get { return File.Exists(Path.Combine(Home, "LeadkingProgram", "app", "server", "main.py")); } }
 
     public static bool Answers(string address, int wait) {
         try {
@@ -230,7 +229,7 @@ class Finder : Form {
             if (a != null && typed != null) Program.Remember(a);
             try { BeginInvoke((MethodInvoker)delegate {
                 if (a != null) { try { Program.Open(a); } catch (Exception e) { MessageBox.Show("Open this address in a browser: http://" + a + "\n\n" + e.Message); } Close(); return; }
-                if (Program.IsMain) { title.Text = "The app did not start"; text.Text = "Restart this PC and try again. If that does not help, install Leadking Suite again. Your data is kept."; again.Text = "Try again"; again.Visible = true; return; }
+                if (Program.IsMain) { title.Text = "The app did not start"; text.Text = "Restart this PC and try again. If that does not help, install Leadking Suite again. Your data is kept. An antivirus program may also be blocking it: look at its reports."; again.Text = "Try again"; again.Visible = true; return; }
                 title.Text = "The main PC was not found"; text.Text = "Check that it is switched on and on the same network as this PC. Or type its address, shown on the main PC under Administration, Settings:";
                 box.Visible = use.Visible = again.Visible = true; box.Focus();
             }); } catch (InvalidOperationException) { }

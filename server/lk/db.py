@@ -56,7 +56,7 @@ SEARCH_FIELDS = """file_ref_no sb_no_date invoice_no_date booking_ref mbl_no maw
 port_of_discharge final_destination shipper consignee""".split()
 
 DEFAULT_SETTINGS = {
-    "company": "LEADKING AIR SERVICES PVT. LTD", "tds_percent": 2,
+    "company": "LEADKING AIR SERVICES PVT. LTD", "tds_percent": 2, "gstin": "",
     "mail_sign": "LEADKING AIR SERVICES PVT. LTD.\nPragati Towers, New No.261, IV Floor, Linghi Chetty St, Chennai - 600 001\nPh: 044 - 6672 8394\ninfo@leadking.in, www.leadking.in", "backup_folder": "", "steps": wf.DEFAULT_STEPS, "papers": wf.DEFAULT_PAPERS,
 }
 

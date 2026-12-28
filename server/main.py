@@ -1,4 +1,4 @@
-"""LeadkingServer.exe [run] --data DIR [--port N] | install --data DIR | uninstall"""
+"""main.py [run] --data DIR [--port N] | stop --data DIR | install --data DIR | uninstall --data DIR"""
 import argparse
 import asyncio
 import logging
@@ -22,7 +22,8 @@ def cmd(*args, check=False):
 
 
 def install(data, port):
-    """Start with Windows, before anyone signs in; restart if it ever stops. Needs administrator rights."""
+    """Start with Windows, before anyone signs in. If it fails, Windows tries three times more and then leaves it: something that is
+    blocked, by an antivirus program for example, must not keep the PC busy. Needs administrator rights."""
     from xml.sax.saxutils import escape
     os.makedirs(data, exist_ok=True)
     cmd("icacls", data, "/grant", "*S-1-5-19:(OI)(CI)M", "/T", "/C", "/Q")
@@ -33,9 +34,9 @@ def install(data, port):
 <Principals><Principal id="a"><UserId>S-1-5-19</UserId><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
 <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
 <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>5</Priority>
-<RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure><Enabled>true</Enabled></Settings>
+<RestartOnFailure><Interval>PT5M</Interval><Count>3</Count></RestartOnFailure><Enabled>true</Enabled></Settings>
 <Actions Context="a"><Exec><Command>%s</Command><Arguments>%s</Arguments></Exec></Actions></Task>""" % (
-        escape(sys.executable), escape('run --data "%s" --port %d' % (data, port)))
+        escape(sys.executable), escape('"%s" run --data "%s" --port %d' % (os.path.abspath(__file__), data, port)))
     path = os.path.join(data, "task.xml")
     with open(path, "w", encoding="utf-16") as f:
         f.write(xml)
@@ -44,6 +45,35 @@ def install(data, port):
     firewall(False, port)
     firewall(True, port)
     cmd("schtasks", "/Run", "/TN", TASK)
+
+
+def stop(data):
+    """Ends the server that uses this data folder. The number in the file is only trusted if that process runs our own Python."""
+    import ctypes
+    from ctypes import wintypes
+    path = os.path.join(data, "server.pid")
+    try:
+        with open(path) as f:
+            pid = int(f.read())
+    except (OSError, ValueError):
+        return
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.QueryFullProcessImageNameW.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+    k.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    k.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    k.CloseHandle.argtypes = (wintypes.HANDLE,)
+    h = k.OpenProcess(0x1 | 0x1000 | 0x100000, False, pid)
+    if h:
+        name, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+        if k.QueryFullProcessImageNameW(h, 0, name, ctypes.byref(size)) and os.path.dirname(os.path.realpath(name.value)).lower() == os.path.dirname(os.path.realpath(sys.executable)).lower():
+            k.TerminateProcess(h, 0)
+            k.WaitForSingleObject(h, 5000)
+        k.CloseHandle(h)
+    try:
+        os.remove(path)
+    except OSError:
+        pass
 
 
 def firewall(add, port):
@@ -58,7 +88,7 @@ def firewall(add, port):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", nargs="?", default="run", choices=("run", "install", "uninstall"))
+    ap.add_argument("action", nargs="?", default="run", choices=("run", "stop", "install", "uninstall"))
     ap.add_argument("--data", default=os.path.join(os.environ.get("LOCALAPPDATA", "."), "LeadkingSuite"))
     ap.add_argument("--port", type=int, default=server.PORT)
     ap.add_argument("--discovery", type=int, default=server.DISCOVERY_PORT)
@@ -69,15 +99,18 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=[
         logging.handlers.RotatingFileHandler(os.path.join(data, "setup.log" if a.action != "run" else "server.log"), maxBytes=2 ** 20, backupCount=3,
                                              encoding="utf-8")] + ([logging.StreamHandler()] if sys.stderr else []))
-    if a.action == "install":
+    if a.action == "stop":
+        stop(data)
+    elif a.action == "install":
         install(data, a.port)
     elif a.action == "uninstall":
         cmd("schtasks", "/End", "/TN", TASK)
+        stop(data)
         cmd("schtasks", "/Delete", "/TN", TASK, "/F")
         firewall(False, a.port)
     else:
         try:
-            asyncio.run(server.serve(data, a.port, a.discovery, a.host))
+            asyncio.run(server.serve(data, a.port, a.discovery, a.host, os.path.join(data, "server.pid")))
         except KeyboardInterrupt:
             pass
         except OSError as e:

@@ -1,6 +1,6 @@
 # Setting up Leadking Suite in the office
 
-[Download `LeadkingSuiteSetup.exe`](https://github.com/AspectCR07/LeadkingIntern/releases/latest/download/LeadkingSuiteSetup.exe) and copy it to a USB stick. Allow about 15 minutes for the main PC and 2 minutes for each other PC.
+You need the file `LeadkingSuiteSetup.exe` on a USB stick. Use version 1.2.1 or newer: Kaspersky reported 1.1.0 and 1.2.0 as a trojan. Allow about 15 minutes for the main PC and 2 minutes for each other PC.
 
 ## 1. Choose the main PC
 
@@ -8,8 +8,10 @@ The main PC keeps all shipments and files. Choose the newest or most reliable on
 
 ## 2. Install it on the main PC
 
+**Antivirus:** if an antivirus program reports the app, stop. Do not switch the antivirus off and do not add an exception. Note the name of the threat and the file, uninstall the app, and pass the note on to whoever looks after it. Always try a new version on one PC before the others.
+
 1. Run `LeadkingSuiteSetup.exe`. If Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**. This appears because the app has no paid certificate.
-2. Choose **Install for all users**.
+2. Choose **Install for all users**. The other choice, for one user, also works, but then the main PC only shares its data after someone has opened Leadking Suite on it. Do that every time the PC has been restarted.
 3. Choose **The main PC (only one in the office)** and finish.
 4. The app opens. Enter your name and a password. This is the administrator account, so keep the password safe.
 5. Leave **Also add Desk 1 to Desk 4** ticked if you want ready-made accounts. Their first password is the same as the username (`desk1`, `desk2` and so on), and each person must choose a new one when they first sign in. Have everyone do this on the first day.
@@ -74,6 +76,7 @@ A free key gives about 20 answers a day from each of Google's three stronger mod
 - **Quotation accepted:** open the quotation and choose **Make a shipment**.
 - **HS code:** choose **Find HS code** in the Goods part of a shipment, or open the **HS codes** page. Describe material, use and how it is made. Confirm the code with the customs broker.
 - **Documents:** open the shipment and choose **Make documents**. If the shipment changes later, the file is marked as older and one click remakes it.
+- **Arrival notice cum invoice:** enter the charges under Billing, then choose it under **Make documents**. Exports get a departure notice. To send it as a PDF, open it in Excel and choose **Save as, PDF**. An administrator enters our GST number once under **Administration, Settings**.
 - **Two people on one shipment:** each sees that the other is editing. Different boxes are combined. If both changed the same box, the app asks which to keep.
 - **Forgotten password:** an administrator sets a new one under **Administration, People**.
 

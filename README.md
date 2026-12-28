@@ -16,7 +16,7 @@ Leadking Suite runs the daily work of a freight forwarding office: bookings, dea
 
 It was built for a family-owned freight company during an internship there. It replaces four separate tools (a workflow dashboard, a quotation program, a document generator and a loading visualiser) with one app and one installer.
 
-<p align="center"><b><a href="https://github.com/AspectCR07/LeadkingIntern/releases/latest/download/LeadkingSuiteSetup.exe">Download the installer for Windows</a></b> (27 MB). Then follow the <a href="INSTALL.md">setup guide</a>.</p>
+<p align="center"><b>The installer is not available for download at the moment.</b> Kaspersky reported versions 1.1.0 and 1.2.0 as a trojan. The cause is being checked, and a changed version is being tested.</p>
 
 ## Watch it work
 
@@ -33,7 +33,7 @@ It was built for a family-owned freight company during an internship there. It r
 
 <p align="center"><img src="docs/media/documents.svg" alt="A checklist PDF fills the form, which makes four Excel documents" width="100%"></p>
 
-Drop a customs checklist, invoice or packing list on a new shipment. The app reads it and marks every box it filled in yellow, so it is easy to check. The BL or AWB instruction, billing sheet, invoice and packing list then come out in the office's own Excel formats. If the shipment changes later, its older documents are marked and can be remade with one click.
+Drop a customs checklist, invoice or packing list on a new shipment. The app reads it and marks every box it filled in yellow, so it is easy to check. The BL or AWB instruction, billing sheet, invoice and packing list then come out in the office's own Excel formats. So does the cargo arrival notice cum invoice, for sea and air, with GST and the amount in words worked out from the charges. If the shipment changes later, its older documents are marked and can be remade with one click.
 
 ### Told before it is late
 
@@ -100,7 +100,7 @@ This is one of the few things that use the internet (the others are today's doll
 
 | Step | Where | What to do |
 | :---: | --- | --- |
-| **1** | The most reliable PC | [Download](https://github.com/AspectCR07/LeadkingIntern/releases/latest/download/LeadkingSuiteSetup.exe) and run `LeadkingSuiteSetup.exe`, then choose **The main PC** |
+| **1** | The most reliable PC | Run `LeadkingSuiteSetup.exe` and choose **The main PC** |
 | **2** | Every other PC | Run the same file and choose **Another office PC** |
 | **3** | The main PC | Plug in a USB drive and turn on the second backup |
 
@@ -134,7 +134,7 @@ node tests\track.test.mjs
 
 ### Build the installer
 
-Needs Python 3.13 (64-bit) and [Inno Setup](https://jrsoftware.org/isdl.php). The result is `dist\LeadkingSuiteSetup.exe`.
+Needs Python 3.13 (64-bit) and [Inno Setup](https://jrsoftware.org/isdl.php). The result is `dist\LeadkingSuiteSetup.exe`. The server runs on the official, signed Python, which the script downloads and checks. It is not packed into an .exe, because antivirus programs often report those.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
@@ -145,7 +145,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 | Folder | What it holds |
 | --- | --- |
-| `server/` | `lk/server.py` API, live updates and discovery. `lk/db.py` storage. `lk/parsers.py` reads PDFs and Excel files. `lk/hscodes.py` finds HS codes in the list in `data/`, which `data/make_hs_list.py` rebuilds from the GST portal's HSN list and the UN's HS 2022 headings. `lk/documents.py` fills the formats in `templates/`. `lk/accounts.py` adds up bills and payments. `lk/trips.py` keeps the list of sailings and flights. `lk/mail.py` hands messages to Outlook. `lk/backup.py` and `lk/legacy.py` handle backups and the old dashboard's data |
+| `server/` | `lk/server.py` API, live updates and discovery. `lk/db.py` storage. `lk/parsers.py` reads PDFs and Excel files. `lk/hscodes.py` finds HS codes in the list in `data/`, which `data/make_hs_list.py` rebuilds from the GST portal's HSN list and the UN's HS 2022 headings. `lk/documents.py` fills the formats in `templates/`, and `lk/notices.py` makes the arrival notice cum invoice. `lk/accounts.py` adds up bills and payments. `lk/trips.py` keeps the list of sailings and flights. `lk/mail.py` hands messages to Outlook. `lk/backup.py` and `lk/legacy.py` handle backups and the old dashboard's data |
 | `web/` | The screens, as plain JavaScript modules. `logic.js` holds the deadlines and message wording. `track.js` holds the addresses of the tracking and schedule pages. `packing.js` plans the loading and `scene.js` draws it in 3D |
 | `launcher/` | The desktop program that finds the main PC, opens the app window and fills in Outlook messages |
 | `installer/` | Inno Setup script and icon |

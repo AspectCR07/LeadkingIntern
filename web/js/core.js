@@ -38,7 +38,7 @@ export const $ = (el, ...kids) => { el.replaceChildren(...kids.flat(9).filter(Bo
 
 export const app = { user: null, settings: {}, people: [], cid: null };
 export const DEPTS = { sea_export: 'Sea export', sea_import: 'Sea import', air_export: 'Air export', air_import: 'Air import' };
-export const FILE_KINDS = { checklist: 'Checklist', bl: 'BL instruction', awb: 'AWB instruction', billing: 'Billing sheet', invoice: 'Invoice', packing: 'Packing list', plan: 'Loading plan', other: 'File' };
+export const FILE_KINDS = { checklist: 'Checklist', bl: 'BL instruction', awb: 'AWB instruction', billing: 'Billing sheet', notice: 'Notice cum invoice', invoice: 'Invoice', packing: 'Packing list', plan: 'Loading plan', other: 'File' };
 
 export class ApiError extends Error { constructor(data, status) { super(data.error || 'The main PC did not understand the request.'); this.data = data; this.status = status; } }
 export async function api(path, data, method) {

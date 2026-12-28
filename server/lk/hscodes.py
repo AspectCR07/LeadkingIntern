@@ -8,14 +8,13 @@ import json
 import math
 import os
 import re
-import sys
 from collections import Counter, OrderedDict, defaultdict
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
 from .db import Invalid
 
-ROOT = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIST = os.path.join(ROOT, "data", "hs_india.tsv")
 API = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
 # Tried in this order: any of them may be busy, or withdrawn one day. A free key gets only about 20 answers a day from each

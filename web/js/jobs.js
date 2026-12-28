@@ -1,7 +1,7 @@
-import { h, $, btn, icon, api, app, toast, fail, dialog, confirmBox, menu, DEPTS, FILE_KINDS, debounce, go, field, rowsEditor, ago, first, num, money, size, showDay, draft, pickFile, ApiError } from './core.js';
+import { h, $, btn, icon, api, app, toast, fail, dialog, confirmBox, menu, DEPTS, FILE_KINDS, debounce, go, field, rowsEditor, ago, first, num, money, size, showDay, draft, pickFile, iso, ApiError } from './core.js';
 import { hsDialog } from './hscodes.js';
 import { dueState } from './logic.js';
-import { handler, deadlineCard, paperCard, billPart, billFields, billStart, deadlineFields, person } from './care.js';
+import { handler, deadlineCard, paperCard, billPart, billFields, billStart, billTo, deadlineFields, person } from './care.js';
 import { trackCard } from './journeys.js';
 import { mailStatus, mailPapers } from './mail.js';
 
@@ -81,6 +81,16 @@ async function closing(j) {
   return dialog('Close this job', close => ({ body: [h('p.muted', j.billing_charges.length ? 'The amounts come from the billing charges. Change them if the bill differs.' : 'This job has no billing charges, so enter the amounts from the bill.'), ...billFields(v)], foot: [btn('Cancel', () => close()), btn('Close job', () => { if (!String(v.bill_no || '').trim()) throw new Error('Enter the bill number.'); close(v); }, { class: 'main' })] }));
 }
 
+/** The notice is also an invoice, so its date, heading and kind of GST are confirmed first. */
+function makeNotice(j, make) {
+  const v = { heading: `CARGO ${j.type.endsWith('export') ? 'DEPARTURE' : 'ARRIVAL'} NOTICE CUM INVOICE`, date: j.bill_date || iso(new Date()), tax: 'igst' };
+  return dialog('Notice cum invoice', close => ({ body: [
+    h('p', 'To: ', h('b', billTo(j) || 'nobody entered yet')), field('Heading', v, 'heading'),
+    h('div.grid', field('Date', v, 'date', { type: 'date' }), field('GST shown as', v, 'tax', { options: { igst: 'IGST', split: 'CGST and SGST' } })),
+    h('p.small.muted', 'The charges and GST rates come from Billing on this shipment.' + (app.gstin ? '' : ' Our GST number is missing: an administrator enters it under Administration, Settings.')),
+  ], foot: [btn('Cancel', () => close()), btn('Make it', async () => { await make(v); close(true); }, { class: 'main' })] }));
+}
+
 export async function jobPage(id) {
   id = +id; let j = await api('jobs/' + id), busy = h('div');
   const body = h('div.stack', { style: 'gap:18px' });
@@ -90,7 +100,7 @@ export async function jobPage(id) {
     j = await api(`jobs/${id}/steps/${s.id}`, { status, closing: c }); draw();
   };
   const put = async (what, data) => { j = await api(`jobs/${id}/${what}`, data); draw(); };
-  const make = async kinds => { j = await api(`jobs/${id}/generate`, { kinds }); draw(); toast(kinds.length > 1 ? 'Documents ready under Files.' : FILE_KINDS[kinds[0]] + ' ready under Files.'); };
+  const make = async (kinds, notice) => { j = await api(`jobs/${id}/generate`, { kinds, notice }); draw(); toast(kinds.length > 1 ? 'Documents ready under Files.' : FILE_KINDS[kinds[0]] + ' ready under Files.'); };
   const addFile = async (file, kind) => { if (!file) return; const f = new FormData(); f.append('kind', kind || (/check/i.test(file.name) ? 'checklist' : 'other')); f.append('file', file); j = await api(`jobs/${id}/files`, f); draw(); toast('File added.'); };
   const who = () => { const p = app.people.filter(p => p.name !== app.user.name && p.editing.includes(id)).map(p => p.name); $(busy, p.length ? h('div.bar', { style: 'border:1px solid var(--signal);border-radius:8px' }, p.join(' and ') + (p.length > 1 ? ' are' : ' is') + ' editing this shipment right now.') : null); };
   const draw = () => {
@@ -113,12 +123,12 @@ export async function jobPage(id) {
         deadlineCard(j, put), trackCard(j), paperCard(j, put, addFile, () => mailPapers(j)),
         h('section.card.files', { ondragover: e => { e.preventDefault(); e.currentTarget.style.borderColor = 'var(--primary)'; }, ondragleave: e => { e.currentTarget.style.borderColor = ''; }, ondrop: async e => { e.preventDefault(); e.currentTarget.style.borderColor = ''; for (const f of e.dataTransfer.files) await addFile(f).catch(fail); } },
           h('header', h('h2', 'Files'), btn('Add', async () => addFile(await pickFile('')), { icon: 'up', class: 'tiny' })),
-          j.files.length ? j.files.map(f => h('div.item', icon('file'), h('div.grow', h('a', { href: '/api/files/' + f.id, target: /\.(pdf|png|jpe?g)$/i.test(f.name) ? '_blank' : null }, f.name), h('div.small.muted', `${FILE_KINDS[f.kind] || 'File'}, ${size(f.size)}, ${f.by}, ${ago(f.at)}`), f.job_rev && f.job_rev < j.rev ? h('div.row', h('span.tag.yellow', 'Older than the shipment'), btn('Remake', () => make([f.kind]), { class: 'tiny' })) : null),
+          j.files.length ? j.files.map(f => h('div.item', icon('file'), h('div.grow', h('a', { href: '/api/files/' + f.id, target: /\.(pdf|png|jpe?g)$/i.test(f.name) ? '_blank' : null }, f.name), h('div.small.muted', `${FILE_KINDS[f.kind] || 'File'}, ${size(f.size)}, ${f.by}, ${ago(f.at)}`), f.job_rev && f.job_rev < j.rev ? h('div.row', h('span.tag.yellow', 'Older than the shipment'), btn('Remake', () => f.kind === 'notice' ? makeNotice(j, v => make(['notice'], v)) : make([f.kind]), { class: 'tiny' })) : null),
             btn('', async () => { if (await confirmBox('Delete this file?', f.name + ' will be removed for everyone.', 'Delete', true)) { await api('files/' + f.id, {}, 'DELETE'); j = await api('jobs/' + id); draw(); } }, { icon: 'trash', class: 'flat tiny', title: 'Delete ' + f.name }))) : h('div.empty', 'Make a document, or drop files here.')),
         j.records.length ? card('Linked work', null, j.records.map(r => h('div.item', icon(r.kind === 'plan' ? 'cube' : r.kind), h('div.grow', h('a', { href: `#/${r.kind}/${r.id}` }, r.ref || r.title), h('div.small.muted', ago(r.updated_at)))))) : null,
         card('History', null, j.logs.slice(0, 40).map(l => h('div.item.small', h('div.grow', h('b', l.user), h('div.muted', l.message)), h('span.muted', { style: 'white-space:nowrap' }, ago(l.at))))))));
     $(title, h('a.btn.flat', { href: '#/jobs/' + j.type, title: 'Back to ' + DEPTS[j.type] }, icon('back')), h('h1', j.job_no), deptTag(j.type), j.status === 'Closed' && h('span.tag.green', 'Closed'));
-    $(tools, btn('Tell the customer', () => mailStatus(j), { icon: 'mail' }), menu('Make documents', [[air ? 'AWB instruction' : 'BL instruction', 'file', () => make([air ? 'awb' : 'bl'])], ['Billing sheet', 'file', () => make(['billing'])], ['Invoice', 'file', () => make(['invoice'])], ['Packing list', 'file', () => make(['packing'])], ['All four', 'copy', () => make([air ? 'awb' : 'bl', 'billing', 'invoice', 'packing'])]], { icon: 'file' }),
+    $(tools, btn('Tell the customer', () => mailStatus(j), { icon: 'mail' }), menu('Make documents', [[air ? 'AWB instruction' : 'BL instruction', 'file', () => make([air ? 'awb' : 'bl'])], ['Billing sheet', 'file', () => make(['billing'])], [(j.type.endsWith('export') ? 'Departure' : 'Arrival') + ' notice cum invoice', 'file', () => makeNotice(j, v => make(['notice'], v))], ['Invoice', 'file', () => make(['invoice'])], ['Packing list', 'file', () => make(['packing'])], ['All four', 'copy', () => make([air ? 'awb' : 'bl', 'billing', 'invoice', 'packing'])]], { icon: 'file' }),
       menu('', [['Stuffing report', 'report', () => go('report/new?job=' + id)], ['Container loading plan', 'cube', () => go('plan/new?job=' + id)], [j.is_flagged ? 'Clear the delay' : 'Mark as delayed', 'flag', flag], ['Copy to a new job', 'copy', () => { sessionStorage.setItem('copyjob', JSON.stringify(j)); go('new/' + j.type); }], [j.archived ? 'Restore from archive' : 'Archive', 'trash', async () => { if (j.archived || await confirmBox('Archive this shipment?', 'It leaves the lists but nothing is deleted. You can restore it from the Archived tab.', 'Archive')) { await api(`jobs/${id}/${j.archived ? 'restore' : 'archive'}`, {}); go('jobs/' + j.type); } }]], { icon: 'more', title: 'More' }),
       h('a.btn.main', { href: `#/job/${id}/edit` }, icon('edit'), 'Edit'));
   };

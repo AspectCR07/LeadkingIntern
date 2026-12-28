@@ -13,8 +13,8 @@ warnings.simplefilter("ignore")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "server"))
 import openpyxl  # noqa: E402
-from lk import documents as doc, parsers  # noqa: E402
-from lk.db import DB, ROW_FIELDS, TEXT_FIELDS  # noqa: E402
+from lk import documents as doc, notices, parsers  # noqa: E402
+from lk.db import DB, Invalid, ROW_FIELDS, TEXT_FIELDS  # noqa: E402
 
 SAMPLES = os.path.join(HERE, "..", "samples")
 
@@ -139,6 +139,57 @@ class Invoice(unittest.TestCase):
         self.assertEqual(doc.money_words(9291.90), "SAY USD NINE THOUSAND TWO HUNDRED AND NINETY ONE AND CENTS NINETY ONLY")
         self.assertEqual(doc.money_words(500000), "SAY USD FIVE HUNDRED THOUSAND ONLY")
         self.assertEqual(doc.money_words(0), "SAY USD ZERO ONLY")
+
+
+class Notice(unittest.TestCase):
+    """The arrival notice cum invoice. The first test has the figures of a notice the office made by hand."""
+    CHARGES = [{"description": "ENDORSEMENT CHARGES", "amount": 3500, "gst": 18}, {"description": "OCEAN FREIGHT - USD 3725 x Rs.96.81", "usd": 3725, "amount": 360618, "gst": 5}]
+
+    def make(self, opts=None, **kw):
+        kw = {"type": "sea_import", "consignee": "SAMPLE WHEELS\nCHENNAI", "shipper": "EXAMPLE METALS", "exchange_rate": "96.81", "billing_charges": self.CHARGES, **kw}
+        name, data = doc.build(job(**kw), "notice", {"tds_percent": 2, "gstin": ""}, opts or {"date": "2026-12-07"})
+        ws = openpyxl.load_workbook(io.BytesIO(data)).active
+        return name, text_of(data), {str(r[0].value or r[5].value): r[8].value for r in ws.iter_rows(max_col=11) if isinstance(r[8].value, (int, float))}
+
+    def test_office_figures(self):
+        name, t, sums = self.make(containers=[{"container_no": "ABCD1234567", "size": "20'GP"}], mbl_no="MBL77")
+        self.assertEqual(sums, {"TOTAL OCEAN IMPORT FREIGHT COLLECT": 360618, "TOTAL DESTINATION CHARGES": 3500, "GST ON OCEAN FREIGHT   5% IGST": 18030.9,
+                                "GST ON OTHER CHARGES   18% IGST": 630, "TOTAL AMOUNT": 382779})
+        for want in ("CARGO ARRIVAL NOTICE CUM INVOICE", "07.12.2026", "MBL77", "20 GP", "96.81", "CHENNAI",
+                     "THREE LAKHS EIGHTY TWO THOUSAND SEVEN HUNDRED AND SEVENTY NINE ONLY"):
+            self.assertIn(want, t)
+        self.assertNotIn("USD 3725", t)
+        self.assertTrue(name.startswith("Arrival_Notice_SAMPLE_WHEELS"))
+
+    def test_every_department(self):
+        air = [{"description": "A/F", "amount": 85000, "gst": 18}]
+        for kind, rows, wants in (("sea_import", self.CHARGES, ["ARRIVAL", "MBL NO", "VESSEL", "OCEAN IMPORT FREIGHT COLLECT", "DESTINATION CHARGES"]),
+                                  ("sea_export", self.CHARGES, ["DEPARTURE", "MBL NO", "OCEAN EXPORT FREIGHT PREPAID", "ORIGIN CHARGES"]),
+                                  ("air_import", air, ["ARRIVAL", "MAWB NO", "HAWB NO", "FLIGHT", "CHARGEABLE WT", "AIR IMPORT FREIGHT COLLECT", "KGS\n500\n170"]),
+                                  ("air_export", air, ["DEPARTURE", "MAWB NO", "AIR EXPORT FREIGHT PREPAID"])):
+            with self.subTest(kind=kind):
+                name, t, _ = self.make(type=kind, billing_charges=rows, chargeable_weight="500 KGS")
+                for want in wants:
+                    self.assertIn(want, t)
+                self.assertIn("EXAMPLE_METALS" if kind.endswith("export") else "SAMPLE_WHEELS", name)
+
+    def test_split_tax_and_heading(self):
+        _, t, sums = self.make({"tax": "split", "heading": "Freight invoice"})
+        self.assertEqual((sums["GST ON OCEAN FREIGHT   2.5% CGST"], sums["GST ON OTHER CHARGES   9% SGST"], sums["TOTAL AMOUNT"]), (9015.45, 315, 382779))
+        self.assertIn("FREIGHT INVOICE", t)
+        self.assertNotIn("IGST", t)
+
+    def test_nothing_is_billed_by_mistake(self):
+        for rows in ([], [{"description": "DELIVERY ORDER", "amount": 0}]):
+            with self.assertRaises(Invalid):
+                self.make(billing_charges=rows)
+        # quantity x rate is only shown where it gives exactly the amount
+        _, t, _ = self.make(type="air_import", billing_charges=[{"description": "AIR FREIGHT", "amount": 1000, "gst": 18}], chargeable_weight="333")
+        self.assertNotIn("KGS\n333", t)
+
+    def test_rupee_words(self):
+        for n, want in ((0, "ZERO"), (50, "FIFTY"), (100000, "ONE LAKH"), (100005, "ONE LAKH AND FIVE"), (12345678, "ONE CRORE TWENTY THREE LAKHS FORTY FIVE THOUSAND SIX HUNDRED AND SEVENTY EIGHT")):
+            self.assertEqual(notices.rupee_words(n), want)
 
 
 class Parsing(unittest.TestCase):

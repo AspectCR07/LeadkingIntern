@@ -3,7 +3,6 @@ template, nothing belonging to one customer can appear on another's document."""
 import io
 import os
 import re
-import sys
 from copy import copy
 
 import openpyxl
@@ -12,7 +11,7 @@ from openpyxl.utils import get_column_letter
 
 from .db import default_gst, number
 
-ROOT = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES = os.path.join(ROOT, "templates")
 UNITS = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE", "THIRTEEN",
          "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"]
@@ -508,10 +507,14 @@ def _slug(text):
     return re.sub(r"[^A-Za-z0-9]+", "_", text).strip("_")[:40]
 
 
-def build(job, kind, settings):
+def build(job, kind, settings, opts=None):
     """-> (file name, bytes)"""
     ref = _slug(re.split(r"\s+dt\b", job["invoice_no_date"], flags=re.I)[0]) or _slug(job["job_no"])
     who = _slug((lines_of(job["shipper"]) or ["CLIENT"])[0])[:24].strip("_")
+    if kind == "notice":
+        from . import notices
+        payer = _slug((lines_of(job["bill_to"] or job["shipper" if job["type"].endswith("export") else "consignee"]) or ["CLIENT"])[0])[:24].strip("_")
+        return "%s_Notice_%s_%s.xlsx" % ("Departure" if job["type"].endswith("export") else "Arrival", payer, _slug(job["job_no"])), notices.notice(job, settings, opts or {})
     if kind == "bl":
         return "BL_Instruction_%s_%s.xlsx" % (who, ref), bl_instructions(job)
     if kind == "awb":

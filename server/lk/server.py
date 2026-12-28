@@ -6,7 +6,6 @@ import os
 import re
 import secrets
 import socket
-import sys
 import time
 from urllib.parse import quote, urlsplit
 
@@ -15,12 +14,12 @@ from aiohttp import ClientSession, ClientTimeout, web
 from . import accounts, backup, documents, hscodes, legacy, mail, parsers, trips, workflows as wf
 from .db import DB, DEFAULT_SETTINGS, Conflict, Invalid, Missing, number
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 PORT, DISCOVERY_PORT = 8420, 8421
-ROOT = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = next(p for p in (os.path.join(ROOT, "web"), os.path.join(ROOT, "..", "web")) if os.path.isdir(p))
 MIME = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".png": "image/png"}
-KINDS = {"checklist", "bl", "awb", "billing", "invoice", "packing", "plan", "other"}
+KINDS = {"checklist", "bl", "awb", "billing", "notice", "invoice", "packing", "plan", "other"}
 log = logging.getLogger("leadking")
 routes = web.RouteTableDef()
 
@@ -126,7 +125,7 @@ async def boot(req):
     if not req["user"]:
         return reply({"user": None, "version": VERSION})
     s = await work(db.settings)
-    return reply({"user": req["user"], "version": VERSION, "company": s["company"], "tds_percent": s["tds_percent"], "mail_sign": s["mail_sign"], "steps": s["steps"],
+    return reply({"user": req["user"], "version": VERSION, "company": s["company"], "tds_percent": s["tds_percent"], "gstin": s["gstin"], "mail_sign": s["mail_sign"], "steps": s["steps"],
                   "people": req.app["hub"].people(), "staff": await work(db.all, "SELECT id,name FROM users ORDER BY name"), "addresses": addresses(), "port": req.app["port"]})
 
 
@@ -390,7 +389,7 @@ async def job_generate(req):
     def go():
         job, settings = db.job(jid), db.settings()
         for kind in b.get("kinds") or []:
-            name, data = documents.build(job, kind, settings)
+            name, data = documents.build(job, kind, settings, b.get("notice") if isinstance(b.get("notice"), dict) else None)
             db.add_file(data, name, kind, user, jid, job["rev"])
             with db.tx():
                 db.log(user, "Made %s" % name, jid)
@@ -685,6 +684,10 @@ async def admin_settings(req):
     b, db, out = await body(req), req.app["db"], {}
     if "company" in b:
         out["company"] = str(b["company"]).strip() or DEFAULT_SETTINGS["company"]
+    if "gstin" in b:
+        out["gstin"] = re.sub(r"\s", "", str(b["gstin"])).upper()
+        if out["gstin"] and not re.fullmatch(r"\d\d[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]", out["gstin"]):
+            raise Invalid("That GST number is not complete. It has 15 letters and digits.")
     if "mail_sign" in b:
         out["mail_sign"] = str(b["mail_sign"]).replace("\r\n", "\n").strip()[:1000]
     if "tds_percent" in b:
@@ -818,11 +821,14 @@ def make_app(data_dir, port=PORT):
     return app
 
 
-async def serve(data_dir, port=PORT, discovery=DISCOVERY_PORT, host="0.0.0.0"):
+async def serve(data_dir, port=PORT, discovery=DISCOVERY_PORT, host="0.0.0.0", pid_file=None):
     app = make_app(data_dir, port)
     runner = web.AppRunner(app, access_log=None, shutdown_timeout=3)
     await runner.setup()
     await web.TCPSite(runner, host, port, reuse_address=False).start()
+    if pid_file:  # only once the port is ours, so a second copy cannot hide the first
+        with open(pid_file, "w") as f:
+            f.write(str(os.getpid()))
     if discovery:
         try:
             await asyncio.get_running_loop().create_datagram_endpoint(lambda: Discovery(port), local_addr=(host, discovery))

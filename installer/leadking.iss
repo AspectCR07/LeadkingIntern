@@ -1,6 +1,6 @@
 ; One installer for every PC. It asks which kind of PC this is.
 ; Silent: LeadkingSuiteSetup.exe /VERYSILENT /ROLE=server   (or /ROLE=workstation)
-#define Ver "1.2.0"
+#define Ver "1.2.1"
 [Setup]
 AppId={{7C1E2B52-5B1B-4E0C-9A41-1D3C6C0F8420}
 AppName=Leadking Suite
@@ -24,15 +24,20 @@ VersionInfoVersion={#Ver}
 
 [Files]
 Source: "..\build\Leadking Suite.exe"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: NoteDataFolder
-Source: "..\build\LeadkingServer\*"; DestDir: "{app}\server"; Flags: ignoreversion recursesubdirs; Check: IsServer
+Source: "..\build\LeadkingProgram\*"; DestDir: "{app}\LeadkingProgram"; Flags: ignoreversion recursesubdirs; Check: IsServer
 
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\server"
+Type: filesandordirs; Name: "{app}\LeadkingProgram"
+; What versions before 1.2.1 put there, and nothing else: a folder called "server" could belong to someone
+Type: filesandordirs; Name: "{app}\server\_internal"; Check: HadOldServer
+Type: files; Name: "{app}\server\LeadkingServer.exe"
+Type: dirifempty; Name: "{app}\server"
+; Setup no longer adds itself to Startup or starts anything hidden: Kaspersky stopped 1.2.0 for its behaviour
+Type: files; Name: "{userstartup}\Leadking Suite server.lnk"
 
 [Icons]
 Name: "{autodesktop}\Leadking Suite"; Filename: "{app}\Leadking Suite.exe"
 Name: "{autoprograms}\Leadking Suite"; Filename: "{app}\Leadking Suite.exe"
-Name: "{userstartup}\Leadking Suite server"; Filename: "{app}\Leadking Suite.exe"; Parameters: "--serve"; Check: IsUserServer
 
 ; Lets the page hand a message to Outlook on this PC
 [Registry]
@@ -41,12 +46,11 @@ Root: HKA; Subkey: "Software\Classes\leadking"; ValueType: string; ValueName: "U
 Root: HKA; Subkey: "Software\Classes\leadking\shell\open\command"; ValueType: string; ValueData: """{app}\Leadking Suite.exe"" ""%1"""
 
 [Run]
-Filename: "{app}\server\LeadkingServer.exe"; Parameters: "install --data ""{commonappdata}\LeadkingSuite"""; StatusMsg: "Setting this PC up as the main PC..."; Flags: runhidden waituntilterminated; Check: IsAdminServer
-Filename: "{app}\Leadking Suite.exe"; Parameters: "--serve"; Flags: runhidden; Check: IsUserServer
+Filename: "{app}\LeadkingProgram\python\pythonw.exe"; Parameters: """{app}\LeadkingProgram\app\server\main.py"" install --data ""{commonappdata}\LeadkingSuite"""; StatusMsg: "Setting this PC up as the main PC..."; Flags: runhidden waituntilterminated; Check: IsAdminServer
 Filename: "{app}\Leadking Suite.exe"; Description: "Open Leadking Suite now"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallRun]
-Filename: "{app}\server\LeadkingServer.exe"; Parameters: "uninstall --data ""{commonappdata}\LeadkingSuite"""; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "task"; Check: IsAdminInstallMode
+Filename: "{app}\LeadkingProgram\python\pythonw.exe"; Parameters: """{app}\LeadkingProgram\app\server\main.py"" uninstall --data ""{commonappdata}\LeadkingSuite"""; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "task"; Check: IsAdminInstallMode
 
 [UninstallDelete]
 Type: files; Name: "{app}\server-data.txt"
@@ -107,22 +111,37 @@ begin
   end;
 end;
 
-procedure StopServer(Folder: String);
-var Code: Integer;
+var OldServer: Boolean;
+function HadOldServer: Boolean;
 begin
-  if not FileExists(Folder + '\server\LeadkingServer.exe') then Exit;
-  if IsAdminInstallMode then Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Leadking Suite Server"', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM LeadkingServer.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := OldServer;
+end;
+
+procedure StopServer(Folder: String);
+var Code: Integer; Old: Boolean; Main, Data: String;
+begin
+  Old := FileExists(Folder + '\server\LeadkingServer.exe');
+  Main := Folder + '\LeadkingProgram\app\server\main.py';
+  if not Old and not FileExists(Main) then Exit;
+  if IsAdminInstallMode then begin
+    Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Leadking Suite Server"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Data := ExpandConstant('{commonappdata}\LeadkingSuite');
+  end else
+    Data := ExpandConstant('{localappdata}\LeadkingSuite\data');
+  if FileExists(Main) then
+    Exec(Folder + '\LeadkingProgram\python\pythonw.exe', '"' + Main + '" stop --data "' + Data + '"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if Old then Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM LeadkingServer.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Sleep(800);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  OldServer := FileExists(ExpandConstant('{app}\server\LeadkingServer.exe'));
   StopServer(ExpandConstant('{app}'));
   Result := '';
 end;
 
-// Before [Run], because the launcher reads this file to start the server.
+// The launcher reads this file to start the server when someone opens the app.
 procedure NoteDataFolder;
 begin
   if IsUserServer then
